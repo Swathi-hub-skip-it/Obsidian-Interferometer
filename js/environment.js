@@ -5,7 +5,7 @@ export class Environment {
   constructor(width, height) {
     this.width = width;
     this.height = height;
-    this.walls = [];
+    this.track = { solids: [], bridges: [] };
     this.time = 0;
     this.cameraOffset = 0;
     this.embers = Array.from({ length: 28 }, (_, index) => ({
@@ -18,8 +18,8 @@ export class Environment {
     }));
   }
 
-  setWalls(walls) {
-    this.walls = walls;
+  setTrack(track) {
+    this.track = track;
   }
 
   update(dt, focusX = this.width / 2) {
@@ -51,10 +51,106 @@ export class Environment {
     this.drawRidge(ctx, 0.28, '#191f20', 288, [0, 125, 282, 388, 540, 690, 845, 960]);
     this.drawQuarryWalls(ctx);
     this.drawHaze(ctx);
-    this.drawLavaChannel(ctx);
-    this.drawPlatforms(ctx);
-    this.drawCrystals(ctx);
+    this.drawTrack(ctx);
     this.drawEmbers(ctx);
+    ctx.restore();
+  }
+
+  drawTrack(ctx) {
+    const solids = this.track.solids ?? [];
+    for (const solid of solids) {
+      if (solid.type === 'lava') this.drawLavaSection(ctx, solid);
+    }
+
+    for (const bridge of this.track.bridges ?? []) {
+      this.drawGlassBridge(ctx, bridge);
+    }
+
+    for (const solid of solids) {
+      if (solid.type === 'wall' || solid.type === 'rock') this.drawRockObstacle(ctx, solid);
+      if (solid.type === 'crystal') {
+        this.drawCrystal(
+          ctx,
+          solid.x + solid.width / 2,
+          solid.y + solid.height,
+          solid.height,
+          solid.width,
+          '#73978b'
+        );
+      }
+    }
+  }
+
+  drawLavaSection(ctx, section) {
+    const pulse = 0.86 + Math.sin(this.time * 2.4 + section.x * 0.025) * 0.1;
+    ctx.save();
+    ctx.shadowColor = '#f16b37';
+    ctx.shadowBlur = 13;
+    const lava = ctx.createLinearGradient(0, section.y, 0, section.y + section.height);
+    lava.addColorStop(0, `rgba(248, 125, 61, ${0.88 * pulse})`);
+    lava.addColorStop(0.35, '#bc4e31');
+    lava.addColorStop(1, '#592928');
+    ctx.fillStyle = lava;
+    ctx.beginPath();
+    ctx.roundRect(section.x, section.y, section.width, section.height, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255, 190, 113, 0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(section.x + 5, section.y + 4);
+    ctx.lineTo(section.x + section.width - 5, section.y + 4);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawGlassBridge(ctx, bridge) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(114, 223, 195, 0.55)';
+    ctx.shadowBlur = 12;
+    const glass = ctx.createLinearGradient(bridge.x, bridge.y, bridge.x + bridge.width, bridge.y + bridge.height);
+    glass.addColorStop(0, 'rgba(121, 177, 158, 0.72)');
+    glass.addColorStop(0.5, 'rgba(185, 218, 196, 0.88)');
+    glass.addColorStop(1, 'rgba(82, 139, 128, 0.76)');
+    ctx.fillStyle = glass;
+    ctx.strokeStyle = 'rgba(221, 247, 217, 0.88)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bridge.x, bridge.y, bridge.width, bridge.height, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(29, 65, 58, 0.5)';
+    ctx.lineWidth = 1;
+    for (let x = bridge.x + 12; x < bridge.x + bridge.width; x += 16) {
+      ctx.beginPath();
+      ctx.moveTo(x, bridge.y + 5);
+      ctx.lineTo(x, bridge.y + bridge.height - 5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawRockObstacle(ctx, obstacle) {
+    ctx.save();
+    const isWall = obstacle.type === 'wall';
+    const rock = ctx.createLinearGradient(obstacle.x, obstacle.y, obstacle.x, obstacle.y + obstacle.height);
+    rock.addColorStop(0, isWall ? '#414944' : '#59625b');
+    rock.addColorStop(0.22, '#303834');
+    rock.addColorStop(1, '#1a211e');
+    ctx.fillStyle = rock;
+    ctx.strokeStyle = isWall ? 'rgba(161, 174, 160, 0.32)' : 'rgba(188, 198, 180, 0.62)';
+    ctx.lineWidth = isWall ? 1 : 1.4;
+    ctx.beginPath();
+    ctx.roundRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height, isWall ? 2 : 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(205, 215, 196, 0.23)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(obstacle.x + 5, obstacle.y + 5);
+    ctx.lineTo(obstacle.x + obstacle.width - 7, obstacle.y + 5);
+    ctx.stroke();
     ctx.restore();
   }
 

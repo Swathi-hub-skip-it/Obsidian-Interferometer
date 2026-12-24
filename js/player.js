@@ -16,10 +16,9 @@ export class Player {
     this.rotationSpeed = 6.5;
     this.animationTime = 0;
     this.isMoving = false;
-    this.collisionRadius = 16;
   }
 
-  update(dt, keys, bounds = { width: 960, height: 540 }, aimPoint = null, pointerDrive = false) {
+  update(dt, keys, bounds = { width: 960, height: 540 }, aimPoint = null, pointerDrive = false, obstacles = []) {
     let inputX = 0;
     let inputY = 0;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) inputX -= 1;
@@ -33,7 +32,8 @@ export class Player {
     }
 
     const inputLength = Math.hypot(inputX, inputY);
-    if (inputLength > 1) {
+    const hasInput = inputLength > (pointerDrive ? 2 : 0);
+    if (hasInput) {
       inputX /= inputLength;
       inputY /= inputLength;
       this.vx = this.approach(this.vx, inputX * this.speed, this.acceleration * dt);
@@ -49,35 +49,51 @@ export class Player {
     let targetRotation = null;
     if (aimPoint && Math.hypot(aimPoint.x - this.x, aimPoint.y - this.y) > 2) {
       targetRotation = Math.atan2(aimPoint.y - this.y, aimPoint.x - this.x);
-    } else if (inputLength > 1) {
+    } else if (hasInput) {
       targetRotation = Math.atan2(inputY, inputX);
     } else if (this.isMoving) {
       targetRotation = Math.atan2(this.vy, this.vx);
     }
 
     if (targetRotation !== null) {
+      const previousRotation = this.rotation;
       const angleDelta = Math.atan2(
         Math.sin(targetRotation - this.rotation),
         Math.cos(targetRotation - this.rotation)
       );
       const maxTurn = this.rotationSpeed * dt;
       this.rotation += Math.max(-maxTurn, Math.min(maxTurn, angleDelta));
+      if (this.collidesAt(this.x, this.y, obstacles, bounds)) {
+        this.rotation = previousRotation;
+      }
     }
 
-    const halfWidth = this.width / 2;
-    const halfHeight = this.height / 2;
-    const cosine = Math.abs(Math.cos(this.rotation));
-    const sine = Math.abs(Math.sin(this.rotation));
-    const extentX = cosine * halfWidth + sine * halfHeight;
-    const extentY = sine * halfWidth + cosine * halfHeight;
-    const nextX = this.x + this.vx * dt;
-    const nextY = this.y + this.vy * dt;
-    const clampedX = Math.max(extentX, Math.min(bounds.width - extentX, nextX));
-    const clampedY = Math.max(extentY, Math.min(bounds.height - extentY, nextY));
-    if (clampedX !== nextX) this.vx = 0;
-    if (clampedY !== nextY) this.vy = 0;
-    this.x = clampedX;
-    this.y = clampedY;
+    let stepX = this.vx * dt;
+    let stepY = this.vy * dt;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(stepX), Math.abs(stepY)) / 5));
+    stepX /= steps;
+    stepY /= steps;
+
+    for (let index = 0; index < steps; index += 1) {
+      if (stepX !== 0) {
+        const nextX = this.x + stepX;
+        if (this.collidesAt(nextX, this.y, obstacles, bounds)) {
+          this.vx = 0;
+          stepX = 0;
+        } else {
+          this.x = nextX;
+        }
+      }
+      if (stepY !== 0) {
+        const nextY = this.y + stepY;
+        if (this.collidesAt(this.x, nextY, obstacles, bounds)) {
+          this.vy = 0;
+          stepY = 0;
+        } else {
+          this.y = nextY;
+        }
+      }
+    }
   }
 
   approach(value, target, amount) {
@@ -86,18 +102,39 @@ export class Player {
   }
 
   getBounds() {
+    return this.getBoundsAt(this.x, this.y);
+  }
+
+  getBoundsAt(x, y, rotation = this.rotation) {
     const halfWidth = this.width / 2;
     const halfHeight = this.height / 2;
-    const cosine = Math.abs(Math.cos(this.rotation));
-    const sine = Math.abs(Math.sin(this.rotation));
+    const cosine = Math.abs(Math.cos(rotation));
+    const sine = Math.abs(Math.sin(rotation));
     const extentX = cosine * halfWidth + sine * halfHeight;
     const extentY = sine * halfWidth + cosine * halfHeight;
     return {
-      left: this.x - extentX,
-      right: this.x + extentX,
-      top: this.y - extentY,
-      bottom: this.y + extentY,
+      left: x - extentX,
+      right: x + extentX,
+      top: y - extentY,
+      bottom: y + extentY,
     };
+  }
+
+  collidesAt(x, y, obstacles, bounds) {
+    const vehicle = this.getBoundsAt(x, y);
+    if (
+      vehicle.left < 0 || vehicle.right > bounds.width ||
+      vehicle.top < 0 || vehicle.bottom > bounds.height
+    ) {
+      return true;
+    }
+
+    return obstacles.some((obstacle) => (
+      vehicle.left < obstacle.x + obstacle.width &&
+      vehicle.right > obstacle.x &&
+      vehicle.top < obstacle.y + obstacle.height &&
+      vehicle.bottom > obstacle.y
+    ));
   }
 
   render(ctx) {

@@ -187,7 +187,7 @@ export class Game {
     this.player.update(dt, this.keys, {
       width: this.logicalWidth,
       height: this.logicalHeight,
-    }, this.aimPoint, this.pointerDrive);
+    }, this.aimPoint, this.pointerDrive, this.environment.track.solids);
     this.interferometer.update(dt);
     this.hazards.update(dt);
     this.ui.updateHUD({
