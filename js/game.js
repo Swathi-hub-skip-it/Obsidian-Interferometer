@@ -33,6 +33,7 @@ export class Game {
     this.keys = new Set();
     this.aimPoint = null;
     this.pointerDrive = false;
+    this.hazardCollision = null;
     this.onResize = () => this.resize();
     this.resizeObserver = null;
 
@@ -200,6 +201,7 @@ export class Game {
     }, this.aimPoint, this.pointerDrive, this.environment.track.solids);
     this.interferometer.update(dt, this.player, this.environment.track.solids);
     this.hazards.update(dt, this.player);
+    this.hazardCollision = this.hazards.checkCollision(this.player);
     this.ui.updateHUD({
       level: this.levels.currentIndex + 1,
       phase: this.interferometer.phaseDegrees,
