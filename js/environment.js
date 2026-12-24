@@ -63,7 +63,6 @@ export class Environment {
         spin: (index % 2 ? 1 : -1) * (1.5 + (index % 3)),
         size: 3 + (index % 4) * 1.4,
         life: 0.85 + (index % 3) * 0.12,
-        maxLife: 1.09,
       });
     }
     return true;
@@ -354,128 +353,6 @@ export class Environment {
     haze.addColorStop(1, 'rgba(207, 120, 71, 0)');
     ctx.fillStyle = haze;
     ctx.fillRect(0, 275, this.width, 175);
-  }
-
-  drawLavaChannel(ctx) {
-    const pulse = 0.84 + Math.sin(this.time * 2.2) * 0.08;
-    ctx.save();
-    ctx.shadowColor = '#f16b37';
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = `rgba(214, 74, 35, ${0.28 * pulse})`;
-    ctx.beginPath();
-    ctx.moveTo(385, 540);
-    ctx.lineTo(462, 540);
-    ctx.lineTo(558, 445);
-    ctx.lineTo(613, 441);
-    ctx.lineTo(668, 474);
-    ctx.lineTo(732, 467);
-    ctx.lineTo(781, 540);
-    ctx.lineTo(852, 540);
-    ctx.lineTo(768, 432);
-    ctx.lineTo(664, 423);
-    ctx.lineTo(595, 399);
-    ctx.lineTo(530, 418);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    const lava = ctx.createLinearGradient(0, 420, 0, 540);
-    lava.addColorStop(0, '#e4592f');
-    lava.addColorStop(0.28, '#9d3829');
-    lava.addColorStop(1, '#492220');
-    ctx.fillStyle = lava;
-    ctx.beginPath();
-    ctx.moveTo(421, 540);
-    ctx.lineTo(452, 540);
-    ctx.lineTo(561, 451);
-    ctx.lineTo(615, 447);
-    ctx.lineTo(662, 478);
-    ctx.lineTo(724, 472);
-    ctx.lineTo(772, 540);
-    ctx.lineTo(804, 540);
-    ctx.lineTo(740, 452);
-    ctx.lineTo(666, 451);
-    ctx.lineTo(616, 421);
-    ctx.lineTo(552, 432);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255, 190, 110, 0.56)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(574, 443);
-    ctx.lineTo(613, 439);
-    ctx.lineTo(656, 466);
-    ctx.lineTo(707, 463);
-    ctx.stroke();
-  }
-
-  drawPlatforms(ctx) {
-    this.drawPlatform(ctx, [[0, 385], [250, 385], [279, 401], [260, 412], [0, 412]], '#343a37');
-    this.drawPlatform(ctx, [[318, 353], [475, 353], [497, 367], [478, 379], [330, 378]], '#303735');
-    this.drawPlatform(ctx, [[568, 376], [728, 376], [750, 389], [731, 400], [579, 399]], '#353b37');
-    this.drawPlatform(ctx, [[779, 349], [960, 349], [960, 374], [794, 374], [771, 362]], '#303633');
-    this.drawPlatform(ctx, [[0, 478], [326, 478], [354, 496], [343, 540], [0, 540]], '#171d1b');
-    this.drawPlatform(ctx, [[790, 477], [960, 477], [960, 540], [815, 540], [777, 505]], '#171d1b');
-
-    ctx.save();
-    ctx.globalAlpha = 0.22;
-    ctx.strokeStyle = '#9db1a4';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(40, 389);
-    ctx.lineTo(228, 389);
-    ctx.moveTo(336, 357);
-    ctx.lineTo(464, 357);
-    ctx.moveTo(590, 380);
-    ctx.lineTo(716, 380);
-    ctx.moveTo(805, 353);
-    ctx.lineTo(941, 353);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.strokeStyle = 'rgba(93, 159, 146, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(339, 379);
-    ctx.lineTo(475, 379);
-    ctx.moveTo(586, 400);
-    ctx.lineTo(726, 400);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(105, 174, 158, 0.12)';
-    ctx.beginPath();
-    ctx.moveTo(339, 380);
-    ctx.lineTo(475, 380);
-    ctx.lineTo(462, 395);
-    ctx.lineTo(350, 395);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  drawPlatform(ctx, points, color) {
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    points.forEach(([x, y], index) => {
-      if (index === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(175, 187, 176, 0.12)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  drawCrystals(ctx) {
-    this.drawCrystal(ctx, 116, 378, 39, 15, '#77978d');
-    this.drawCrystal(ctx, 143, 380, 25, 10, '#8a9e90');
-    this.drawCrystal(ctx, 844, 347, 46, 17, '#6d9089');
-    this.drawCrystal(ctx, 874, 350, 31, 11, '#9ca89a');
-    this.drawCrystal(ctx, 926, 352, 24, 9, '#5f807a');
-    this.drawCrystal(ctx, 286, 479, 28, 12, '#657d74');
   }
 
   drawCrystal(ctx, x, base, height, width, color) {

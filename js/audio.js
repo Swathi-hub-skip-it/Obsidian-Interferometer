@@ -11,9 +11,22 @@ export class AudioSystem {
 
   async toggle() {
     if (!this.context && !this.createContext()) return false;
-    this.enabled = !this.enabled;
-    if (this.enabled) await this.context.resume();
-    this.master.gain.setTargetAtTime(this.enabled ? 0.45 : 0, this.context.currentTime, 0.12);
+    if (this.enabled) {
+      this.enabled = false;
+      this.master.gain.setTargetAtTime(0, this.context.currentTime, 0.12);
+      return false;
+    }
+
+    try {
+      await this.context.resume();
+    } catch {
+      this.enabled = false;
+      this.master.gain.setTargetAtTime(0, this.context.currentTime, 0.12);
+      return false;
+    }
+
+    this.enabled = true;
+    this.master.gain.setTargetAtTime(0.45, this.context.currentTime, 0.12);
     return this.enabled;
   }
 

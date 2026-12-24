@@ -1,28 +1,20 @@
 /**
- * Manages optical beams, splitters, mirrors, and interference phase state.
+ * Manages wave sources, splitters, targets, and interference state.
  */
 export class Interferometer {
   constructor() {
-    this.emitters = [];
-    this.mirrors = [];
-    this.detectors = [];
     this.splitters = [];
     this.sources = [];
     this.targets = [];
     this.selectedSplitterId = null;
-    this.phaseDegrees = 0;
     this.waveTime = 0;
   }
 
   reset() {
-    this.emitters = [];
-    this.mirrors = [];
-    this.detectors = [];
     this.splitters = [];
     this.sources = [];
     this.targets = [];
     this.selectedSplitterId = null;
-    this.phaseDegrees = 0;
     this.waveTime = 0;
   }
 
@@ -157,9 +149,6 @@ export class Interferometer {
       }
     }
 
-    if (this.targets.length > 0) {
-      this.phaseDegrees = Math.round(this.targets[0].cancellation * 180);
-    }
   }
 
   evaluateRoute(route, target) {

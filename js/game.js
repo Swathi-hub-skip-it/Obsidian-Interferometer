@@ -329,6 +329,8 @@ export class Game {
       selectedSplitterId: this.interferometer.selectedSplitterId,
       hazard: {
         shadowEnabled: this.hazards.shadowEnabled,
+        shadowStarted: this.hazards.shadowStarted,
+        shadowStartTime: this.hazards.shadowStartTime,
         shadowActive: this.hazards.shadow.active,
         shadowDelay: this.hazards.shadowDelay,
         elapsed: this.hazards.elapsed,

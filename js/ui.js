@@ -125,8 +125,10 @@ export class UI {
     } else if (hazard?.warning) {
       warning = hazard.warning.type === 'shadow' ? 'Shadow nearby' : 'Danger zone nearby';
       warningClass = 'hud-warning';
+    } else if (hazard?.shadowEnabled && !hazard.shadowStarted) {
+      warning = 'Move to wake echo';
     } else if (hazard?.shadowEnabled && !hazard.shadowActive) {
-      warning = `Shadow in ${Math.max(0, hazard.shadowDelay - hazard.elapsed).toFixed(1)}s`;
+      warning = `Shadow in ${Math.max(0, hazard.shadowDelay - (hazard.elapsed - hazard.shadowStartTime)).toFixed(1)}s`;
     } else if (hazard?.shadowActive) {
       warning = 'Shadow active';
     }

@@ -10,12 +10,15 @@ export class HazardManager {
     this.elapsed = 0;
     this.shadowDelay = 3;
     this.shadowEnabled = false;
+    this.shadowStarted = false;
+    this.shadowStartTime = 0;
+    this.shadowStart = { x: 0, y: 0 };
+    this.shadowActivationRadius = 64;
     this.sampleInterval = 1 / 30;
     this.sampleAccumulator = 0;
     this.path = [];
     this.shadow = { active: false, x: 0, y: 0, rotation: 0 };
     this.zones = [];
-    this.hazards = [];
     this.collision = null;
     this.warning = null;
   }
@@ -23,12 +26,15 @@ export class HazardManager {
   configure(config = {}, player = null) {
     this.shadowDelay = config.shadowDelay ?? 3;
     this.shadowEnabled = config.shadowEnabled ?? false;
+    this.shadowStarted = false;
+    this.shadowStartTime = 0;
     this.zones = (config.zones ?? []).map((zone) => ({ ...zone }));
     this.elapsed = 0;
     this.sampleAccumulator = 0;
     this.path = [];
     if (player) {
       this.path.push({ time: 0, x: player.x, y: player.y, rotation: player.rotation });
+      this.shadowStart = { x: player.x, y: player.y };
     }
     this.shadow = { active: false, x: player?.x ?? 0, y: player?.y ?? 0, rotation: player?.rotation ?? 0 };
     this.collision = null;
@@ -40,6 +46,14 @@ export class HazardManager {
     if (!player) return;
 
     if (this.shadowEnabled) {
+      if (!this.shadowStarted && Math.hypot(
+        player.x - this.shadowStart.x,
+        player.y - this.shadowStart.y
+      ) >= this.shadowActivationRadius) {
+        this.shadowStarted = true;
+        this.shadowStartTime = this.elapsed;
+      }
+
       this.sampleAccumulator += dt;
       while (this.sampleAccumulator >= this.sampleInterval) {
         this.sampleAccumulator -= this.sampleInterval;
@@ -56,7 +70,7 @@ export class HazardManager {
         this.path.shift();
       }
 
-      this.shadow.active = sampleTime >= 0 && this.path.length > 0;
+      this.shadow.active = this.shadowStarted && sampleTime >= 0 && this.path.length > 0;
       if (this.shadow.active) {
         let before = this.path[0];
         let after = this.path[this.path.length - 1];

@@ -105,6 +105,8 @@ button {
   gap: 9px;
 }
 
+.location-mark { margin-right: 138px; }
+
 .mark-stone {
   width: 10px;
   height: 10px;
@@ -325,6 +327,8 @@ button {
   width: 56px;
   font-size: 8px;
 }
+
+.mouse-key { width: 48px; font-size: 7px; }
 
 .back-action {
   display: inline-flex;
