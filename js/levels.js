@@ -197,6 +197,10 @@ export class LevelManager {
     if (!level || index > this.unlockedIndex) return false;
     this.currentIndex = index;
     if (level.exit) level.exit.unlocked = false;
+    for (const solid of level.solids) {
+      if (solid.breakable) solid.broken = false;
+    }
+    game.environment.shards.length = 0;
 
     game.environment.setTrack(level);
     game.interferometer.reset();
@@ -209,6 +213,7 @@ export class LevelManager {
     game.player.vx = 0;
     game.player.vy = 0;
     game.player.isMoving = false;
+    game.player.animationTime = 0;
     game.hazards.configure(level.hazards, game.player);
     return true;
   }
