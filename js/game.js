@@ -31,6 +31,8 @@ export class Game {
     this.state = GameState.MENU;
     this.lastTimestamp = 0;
     this.keys = new Set();
+    this.aimPoint = null;
+    this.pointerDrive = false;
     this.onResize = () => this.resize();
     this.resizeObserver = null;
 
@@ -86,15 +88,61 @@ export class Game {
 
   bindInput() {
     window.addEventListener('keydown', (e) => {
-      this.keys.add(e.code);
       if (e.code === 'Escape') {
         this.togglePause();
+        this.keys.clear();
+        return;
+      }
+      if (this.state === GameState.PLAYING && this.isMovementKey(e.code)) {
+        e.preventDefault();
+        this.keys.add(e.code);
       }
     });
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
     });
+
+    this.canvas.addEventListener('pointermove', (e) => {
+      this.aimPoint = this.toLogicalPoint(e.clientX, e.clientY);
+    });
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (this.state !== GameState.PLAYING || e.button !== 0) return;
+      e.preventDefault();
+      this.aimPoint = this.toLogicalPoint(e.clientX, e.clientY);
+      this.pointerDrive = true;
+      this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener('pointerup', () => {
+      this.pointerDrive = false;
+    });
+    this.canvas.addEventListener('pointercancel', () => {
+      this.pointerDrive = false;
+    });
+    this.canvas.addEventListener('lostpointercapture', () => {
+      this.pointerDrive = false;
+    });
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.pointerDrive = false;
+    });
+  }
+
+  isMovementKey(code) {
+    return [
+      'KeyW', 'KeyA', 'KeyS', 'KeyD',
+      'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ].includes(code);
+  }
+
+  toLogicalPoint(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const backingX = (clientX - rect.left) * (this.canvas.width / rect.width);
+    const backingY = (clientY - rect.top) * (this.canvas.height / rect.height);
+    return {
+      x: Math.max(0, Math.min(this.logicalWidth, (backingX - this.offsetX) / this.scale)),
+      y: Math.max(0, Math.min(this.logicalHeight, (backingY - this.offsetY) / this.scale)),
+    };
   }
 
   start() {
@@ -112,6 +160,8 @@ export class Game {
   togglePause() {
     if (this.state === GameState.PLAYING) {
       this.state = GameState.PAUSED;
+      this.keys.clear();
+      this.pointerDrive = false;
     } else if (this.state === GameState.PAUSED) {
       this.state = GameState.PLAYING;
     }
@@ -137,7 +187,7 @@ export class Game {
     this.player.update(dt, this.keys, {
       width: this.logicalWidth,
       height: this.logicalHeight,
-    });
+    }, this.aimPoint, this.pointerDrive);
     this.interferometer.update(dt);
     this.hazards.update(dt);
     this.ui.updateHUD({

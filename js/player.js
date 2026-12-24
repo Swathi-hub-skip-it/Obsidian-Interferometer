@@ -8,16 +8,18 @@ export class Player {
     this.width = 46;
     this.height = 28;
     this.speed = 200;
+    this.acceleration = 560;
+    this.deceleration = 760;
     this.vx = 0;
     this.vy = 0;
     this.rotation = 0;
-    this.rotationSpeed = 5.5;
+    this.rotationSpeed = 6.5;
     this.animationTime = 0;
     this.isMoving = false;
     this.collisionRadius = 16;
   }
 
-  update(dt, keys, bounds = { width: 960, height: 540 }) {
+  update(dt, keys, bounds = { width: 960, height: 540 }, aimPoint = null, pointerDrive = false) {
     let inputX = 0;
     let inputY = 0;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) inputX -= 1;
@@ -25,23 +27,41 @@ export class Player {
     if (keys.has('KeyW') || keys.has('ArrowUp')) inputY -= 1;
     if (keys.has('KeyS') || keys.has('ArrowDown')) inputY += 1;
 
+    if (pointerDrive && aimPoint) {
+      inputX = aimPoint.x - this.x;
+      inputY = aimPoint.y - this.y;
+    }
+
     const inputLength = Math.hypot(inputX, inputY);
-    this.isMoving = inputLength > 0;
-    if (this.isMoving) {
+    if (inputLength > 1) {
       inputX /= inputLength;
       inputY /= inputLength;
-      const targetRotation = Math.atan2(inputY, inputX);
+      this.vx = this.approach(this.vx, inputX * this.speed, this.acceleration * dt);
+      this.vy = this.approach(this.vy, inputY * this.speed, this.acceleration * dt);
+    } else {
+      this.vx = this.approach(this.vx, 0, this.deceleration * dt);
+      this.vy = this.approach(this.vy, 0, this.deceleration * dt);
+    }
+
+    this.isMoving = Math.hypot(this.vx, this.vy) > 1;
+    if (this.isMoving) this.animationTime += dt * Math.min(Math.hypot(this.vx, this.vy) / this.speed, 1);
+
+    let targetRotation = null;
+    if (aimPoint && Math.hypot(aimPoint.x - this.x, aimPoint.y - this.y) > 2) {
+      targetRotation = Math.atan2(aimPoint.y - this.y, aimPoint.x - this.x);
+    } else if (inputLength > 1) {
+      targetRotation = Math.atan2(inputY, inputX);
+    } else if (this.isMoving) {
+      targetRotation = Math.atan2(this.vy, this.vx);
+    }
+
+    if (targetRotation !== null) {
       const angleDelta = Math.atan2(
         Math.sin(targetRotation - this.rotation),
         Math.cos(targetRotation - this.rotation)
       );
-      this.rotation += angleDelta * Math.min(this.rotationSpeed * dt, 1);
-      this.vx = inputX * this.speed;
-      this.vy = inputY * this.speed;
-      this.animationTime += dt;
-    } else {
-      this.vx = 0;
-      this.vy = 0;
+      const maxTurn = this.rotationSpeed * dt;
+      this.rotation += Math.max(-maxTurn, Math.min(maxTurn, angleDelta));
     }
 
     const halfWidth = this.width / 2;
@@ -50,8 +70,19 @@ export class Player {
     const sine = Math.abs(Math.sin(this.rotation));
     const extentX = cosine * halfWidth + sine * halfHeight;
     const extentY = sine * halfWidth + cosine * halfHeight;
-    this.x = Math.max(extentX, Math.min(bounds.width - extentX, this.x + this.vx * dt));
-    this.y = Math.max(extentY, Math.min(bounds.height - extentY, this.y + this.vy * dt));
+    const nextX = this.x + this.vx * dt;
+    const nextY = this.y + this.vy * dt;
+    const clampedX = Math.max(extentX, Math.min(bounds.width - extentX, nextX));
+    const clampedY = Math.max(extentY, Math.min(bounds.height - extentY, nextY));
+    if (clampedX !== nextX) this.vx = 0;
+    if (clampedY !== nextY) this.vy = 0;
+    this.x = clampedX;
+    this.y = clampedY;
+  }
+
+  approach(value, target, amount) {
+    if (value < target) return Math.min(value + amount, target);
+    return Math.max(value - amount, target);
   }
 
   getBounds() {
