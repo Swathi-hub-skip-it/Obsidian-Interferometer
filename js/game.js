@@ -18,15 +18,21 @@ export class Game {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    if (!this.ctx) {
+      throw new Error('Unable to create a 2D canvas context.');
+    }
     this.logicalWidth = 960;
     this.logicalHeight = 540;
-    this.width = this.logicalWidth;
-    this.height = this.logicalHeight;
     this.dpr = 1;
+    this.scale = 1;
+    this.offsetX = 0;
+    this.offsetY = 0;
 
     this.state = GameState.MENU;
     this.lastTimestamp = 0;
     this.keys = new Set();
+    this.onResize = () => this.resize();
+    this.resizeObserver = null;
 
     // Subsystems
     this.environment = new Environment(this.logicalWidth, this.logicalHeight);
@@ -42,7 +48,11 @@ export class Game {
 
   init() {
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', this.onResize);
+    if ('ResizeObserver' in window) {
+      this.resizeObserver = new ResizeObserver(this.onResize);
+      this.resizeObserver.observe(this.canvas);
+    }
     this.bindInput();
     this.levels.loadLevel(0, this);
     this.ui.syncState(this.state);
@@ -65,6 +75,13 @@ export class Game {
       this.canvas.width = displayWidth;
       this.canvas.height = displayHeight;
     }
+
+    this.scale = Math.min(
+      displayWidth / this.logicalWidth,
+      displayHeight / this.logicalHeight
+    );
+    this.offsetX = (displayWidth - this.logicalWidth * this.scale) / 2;
+    this.offsetY = (displayHeight - this.logicalHeight * this.scale) / 2;
   }
 
   bindInput() {
@@ -102,7 +119,7 @@ export class Game {
   }
 
   loop(timestamp) {
-    const dt = Math.min((timestamp - this.lastTimestamp) / 1000, 0.1);
+    const dt = Math.min(Math.max((timestamp - this.lastTimestamp) / 1000, 0), 0.1);
     this.lastTimestamp = timestamp;
 
     this.update(dt);
@@ -127,12 +144,9 @@ export class Game {
   }
 
   render() {
-    const scaleX = this.canvas.width / this.logicalWidth;
-    const scaleY = this.canvas.height / this.logicalHeight;
-
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    this.ctx.setTransform(this.scale, 0, 0, this.scale, this.offsetX, this.offsetY);
 
     this.environment.render(this.ctx);
     this.interferometer.render(this.ctx);
