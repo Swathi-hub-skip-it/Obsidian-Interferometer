@@ -16,8 +16,19 @@
 
     <div id="ui-overlay">
       <div id="hud" class="hidden" aria-live="polite">
-        <span id="hud-level">Level 1</span>
-        <span id="hud-phase">Phase: 0°</span>
+        <div class="hud-group hud-objective-group">
+          <span id="hud-level" class="hud-level">LEVEL 01</span>
+          <span id="hud-objective" class="hud-secondary">Objective: align the waves</span>
+        </div>
+        <div class="hud-group hud-progress-group">
+          <span id="hud-progress-label" class="hud-secondary">0 / 1 targets</span>
+          <div class="hud-progress-track"><span id="hud-progress-fill"></span></div>
+        </div>
+        <div class="hud-group hud-status-group">
+          <span id="hud-phase" class="hud-phase">Cancel: 0%</span>
+          <span id="hud-splitter-status" class="hud-secondary">Splitters: 0 / 2</span>
+          <span id="hud-shadow-warning" class="hud-secondary">Shadow dormant</span>
+        </div>
       </div>
 
       <button id="sound-btn" class="sound-control" type="button" aria-pressed="false">
@@ -81,6 +92,18 @@
           <p class="eyebrow"><span></span> EXPEDITION ON HOLD</p>
           <h2>Paused</h2>
           <button id="resume-btn" class="primary-action" type="button"><span>Resume</span><span class="action-arrow" aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section id="complete-screen" class="overlay-screen pause-screen is-hidden" aria-hidden="true">
+        <div class="pause-panel">
+          <p class="eyebrow"><span></span> FIELD OBJECTIVE RECORDED</p>
+          <h2>Passage found.</h2>
+          <p class="instructions-intro">The interferometer is quiet. A deeper route has opened.</p>
+          <div class="menu-actions completion-actions">
+            <button id="continue-btn" class="primary-action" type="button"><span>Continue expedition</span><span class="action-arrow" aria-hidden="true">→</span></button>
+            <button id="main-menu-btn" class="secondary-action" type="button">Main Menu</button>
+          </div>
         </div>
       </section>
     </div>

@@ -4,13 +4,19 @@ import { GameState } from './game.js';
  * Controls HUD elements and menu/pause overlays.
  */
 export class UI {
-  constructor({ onStart, onResume }) {
+  constructor({ onStart, onResume, onContinue, onMainMenu }) {
     this.hudEl = document.getElementById('hud');
     this.hudLevelEl = document.getElementById('hud-level');
     this.hudPhaseEl = document.getElementById('hud-phase');
+    this.hudObjectiveEl = document.getElementById('hud-objective');
+    this.hudProgressLabelEl = document.getElementById('hud-progress-label');
+    this.hudProgressFillEl = document.getElementById('hud-progress-fill');
+    this.hudSplitterStatusEl = document.getElementById('hud-splitter-status');
+    this.hudShadowWarningEl = document.getElementById('hud-shadow-warning');
     this.menuScreenEl = document.getElementById('menu-screen');
     this.instructionsScreenEl = document.getElementById('instructions-screen');
     this.pauseScreenEl = document.getElementById('pause-screen');
+    this.completeScreenEl = document.getElementById('complete-screen');
     this.soundButtonEl = document.getElementById('sound-btn');
     this.soundLabelEl = document.getElementById('sound-label');
     this.instructionsOpen = false;
@@ -19,6 +25,8 @@ export class UI {
 
     document.getElementById('start-btn').addEventListener('click', onStart);
     document.getElementById('resume-btn').addEventListener('click', onResume);
+    document.getElementById('continue-btn').addEventListener('click', onContinue);
+    document.getElementById('main-menu-btn').addEventListener('click', onMainMenu);
     document.getElementById('instructions-btn').addEventListener('click', () => {
       this.instructionsOpen = true;
       this.syncState(GameState.MENU);
@@ -34,11 +42,13 @@ export class UI {
     const showMenu = state === GameState.MENU && !this.instructionsOpen;
     const showInstructions = state === GameState.MENU && this.instructionsOpen;
     const showPause = state === GameState.PAUSED;
+    const showComplete = state === GameState.COMPLETE;
 
     this.setVisible(this.menuScreenEl, showMenu);
     this.setVisible(this.instructionsScreenEl, showInstructions);
     this.setVisible(this.pauseScreenEl, showPause);
-    this.hudEl.classList.toggle('hidden', state === GameState.MENU);
+    this.setVisible(this.completeScreenEl, showComplete);
+    this.hudEl.classList.toggle('hidden', state !== GameState.PLAYING);
   }
 
   setVisible(element, visible) {
@@ -85,8 +95,43 @@ export class UI {
     this.ambientGain.gain.setTargetAtTime(0.018, this.audioContext.currentTime, 0.35);
   }
 
-  updateHUD({ level, phase }) {
-    this.hudLevelEl.textContent = `Level ${level}`;
-    this.hudPhaseEl.textContent = `Phase: ${Math.round(phase)}°`;
+  updateHUD({ level, levelName, targets = [], splitters = [], selectedSplitterId, hazard = null, collision = null }) {
+    const completed = targets.filter((target) => target.completed).length;
+    const count = targets.length;
+    const activeTarget = targets.find((target) => !target.completed) ?? targets[targets.length - 1];
+    const cancellation = activeTarget?.cancellation ?? 0;
+    const holdProgress = activeTarget
+      ? Math.min(1, activeTarget.holdTime / activeTarget.requiredHold)
+      : 0;
+    const progress = count ? (completed + holdProgress) / count : 0;
+    const placed = splitters.filter((splitter) => !splitter.carried).length;
+    const carriedIndex = splitters.findIndex((splitter) => splitter.id === selectedSplitterId);
+
+    this.hudLevelEl.textContent = `LEVEL ${String(level).padStart(2, '0')} · ${(levelName ?? '').toUpperCase()}`;
+    this.hudObjectiveEl.textContent = completed === count && count > 0
+      ? 'Objective complete · find the exit'
+      : 'Objective: cancel every wave target';
+    this.hudProgressLabelEl.textContent = `${completed} / ${count} targets`;
+    this.hudProgressFillEl.style.width = `${Math.round(progress * 100)}%`;
+    this.hudPhaseEl.textContent = `Cancel: ${Math.round(cancellation * 100)}%`;
+    this.hudSplitterStatusEl.textContent = carriedIndex >= 0
+      ? `Carrying splitter ${carriedIndex + 1}`
+      : `Splitters: ${placed} / ${splitters.length} staged`;
+
+    let warning = 'Shadow dormant';
+    let warningClass = '';
+    if (collision) {
+      warning = 'HAZARD CONTACT';
+      warningClass = 'hud-danger';
+    } else if (hazard?.warning) {
+      warning = hazard.warning.type === 'shadow' ? 'Shadow nearby' : 'Danger zone nearby';
+      warningClass = 'hud-warning';
+    } else if (hazard?.shadowEnabled && !hazard.shadowActive) {
+      warning = `Shadow in ${Math.max(0, hazard.shadowDelay - hazard.elapsed).toFixed(1)}s`;
+    } else if (hazard?.shadowActive) {
+      warning = 'Shadow active';
+    }
+    this.hudShadowWarningEl.textContent = warning;
+    this.hudShadowWarningEl.className = `hud-secondary ${warningClass}`.trim();
   }
 }

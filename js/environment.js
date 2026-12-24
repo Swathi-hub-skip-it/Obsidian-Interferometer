@@ -8,6 +8,7 @@ export class Environment {
     this.track = { solids: [], bridges: [] };
     this.time = 0;
     this.cameraOffset = 0;
+    this.shards = [];
     this.embers = Array.from({ length: 28 }, (_, index) => ({
       x: (index * 173 + 61) % width,
       y: 170 + ((index * 97 + 23) % 310),
@@ -35,6 +36,37 @@ export class Environment {
         ember.x = (ember.x + this.width) % this.width;
       }
     }
+
+    for (const shard of this.shards) {
+      shard.x += shard.vx * dt;
+      shard.y += shard.vy * dt;
+      shard.vy += 110 * dt;
+      shard.rotation += shard.spin * dt;
+      shard.life -= dt;
+    }
+    this.shards = this.shards.filter((shard) => shard.life > 0);
+  }
+
+  breakObstacle(obstacle, impactSpeed) {
+    if (!obstacle.breakable || obstacle.broken || impactSpeed < 105) return false;
+    obstacle.broken = true;
+    const count = 15;
+    for (let index = 0; index < count; index += 1) {
+      const angle = (index / count) * Math.PI * 2;
+      const speed = 34 + (index % 4) * 13 + Math.min(impactSpeed - 105, 80) * 0.25;
+      this.shards.push({
+        x: obstacle.x + obstacle.width / 2,
+        y: obstacle.y + obstacle.height / 2,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 20,
+        rotation: angle,
+        spin: (index % 2 ? 1 : -1) * (1.5 + (index % 3)),
+        size: 3 + (index % 4) * 1.4,
+        life: 0.85 + (index % 3) * 0.12,
+        maxLife: 1.09,
+      });
+    }
+    return true;
   }
 
   render(ctx) {
@@ -52,6 +84,7 @@ export class Environment {
     this.drawQuarryWalls(ctx);
     this.drawHaze(ctx);
     this.drawTrack(ctx);
+    this.drawShards(ctx);
     this.drawEmbers(ctx);
     ctx.restore();
   }
@@ -59,6 +92,7 @@ export class Environment {
   drawTrack(ctx) {
     const solids = this.track.solids ?? [];
     for (const solid of solids) {
+      if (solid.broken) continue;
       if (solid.type === 'lava') this.drawLavaSection(ctx, solid);
     }
 
@@ -67,7 +101,9 @@ export class Environment {
     }
 
     for (const solid of solids) {
+      if (solid.broken) continue;
       if (solid.type === 'wall' || solid.type === 'rock') this.drawRockObstacle(ctx, solid);
+      if (solid.type === 'glass') this.drawGlassObstacle(ctx, solid);
       if (solid.type === 'crystal') {
         this.drawCrystal(
           ctx,
@@ -78,6 +114,82 @@ export class Environment {
           '#73978b'
         );
       }
+    }
+    if (this.track.exit) this.drawExit(ctx, this.track.exit);
+  }
+
+  drawExit(ctx, exit) {
+    const unlocked = Boolean(exit.unlocked);
+    const pulse = 0.58 + (Math.sin(this.time * 2.2) + 1) * 0.12;
+    ctx.save();
+    ctx.translate(exit.x, exit.y);
+    ctx.strokeStyle = unlocked ? `rgba(183, 238, 181, ${pulse})` : 'rgba(190, 199, 183, 0.5)';
+    ctx.fillStyle = unlocked ? 'rgba(118, 185, 123, 0.13)' : 'rgba(121, 132, 121, 0.1)';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = unlocked ? '#a8e8a3' : '#87938a';
+    ctx.shadowBlur = unlocked ? 18 : 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, exit.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(0, 0, exit.radius - 6, 0, Math.PI * 2);
+    ctx.setLineDash([3, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = unlocked ? '#d9f4ce' : '#d1d8ca';
+    ctx.font = '600 8px "DM Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(unlocked ? 'EXIT' : 'SEALED', 0, exit.radius + 15);
+    ctx.restore();
+  }
+
+  drawGlassObstacle(ctx, obstacle) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(125, 223, 212, 0.68)';
+    ctx.shadowBlur = 12;
+    const glass = ctx.createLinearGradient(obstacle.x, obstacle.y, obstacle.x, obstacle.y + obstacle.height);
+    glass.addColorStop(0, 'rgba(185, 231, 218, 0.78)');
+    glass.addColorStop(0.5, 'rgba(76, 139, 131, 0.72)');
+    glass.addColorStop(1, 'rgba(35, 83, 78, 0.84)');
+    ctx.fillStyle = glass;
+    ctx.strokeStyle = 'rgba(218, 255, 242, 0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(225, 251, 234, 0.56)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(obstacle.x + obstacle.width * 0.45, obstacle.y + 2);
+    ctx.lineTo(obstacle.x + obstacle.width * 0.57, obstacle.y + obstacle.height * 0.42);
+    ctx.lineTo(obstacle.x + obstacle.width * 0.37, obstacle.y + obstacle.height * 0.68);
+    ctx.lineTo(obstacle.x + obstacle.width * 0.53, obstacle.y + obstacle.height - 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawShards(ctx) {
+    for (const shard of this.shards) {
+      ctx.save();
+      ctx.translate(shard.x, shard.y);
+      ctx.rotate(shard.rotation);
+      ctx.globalAlpha = Math.min(1, shard.life / 0.35);
+      ctx.fillStyle = 'rgba(156, 229, 212, 0.82)';
+      ctx.strokeStyle = 'rgba(234, 255, 244, 0.86)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-shard.size, -shard.size * 0.45);
+      ctx.lineTo(shard.size * 0.7, -shard.size);
+      ctx.lineTo(shard.size, shard.size * 0.6);
+      ctx.lineTo(-shard.size * 0.35, shard.size);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

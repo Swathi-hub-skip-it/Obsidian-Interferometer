@@ -9,6 +9,7 @@ export const GameState = {
   MENU: 'MENU',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
+  COMPLETE: 'COMPLETE',
 };
 
 /**
@@ -46,6 +47,8 @@ export class Game {
     this.ui = new UI({
       onStart: () => this.start(),
       onResume: () => this.resume(),
+      onContinue: () => this.continueLevel(),
+      onMainMenu: () => this.returnToMenu(),
     });
   }
 
@@ -157,6 +160,7 @@ export class Game {
   }
 
   start() {
+    this.levels.loadLevel(0, this);
     this.state = GameState.PLAYING;
     this.ui.syncState(this.state);
   }
@@ -179,6 +183,32 @@ export class Game {
     this.ui.syncState(this.state);
   }
 
+  completeLevel() {
+    this.levels.unlockNext();
+    this.state = GameState.COMPLETE;
+    this.keys.clear();
+    this.pointerDrive = false;
+    this.ui.syncState(this.state);
+  }
+
+  continueLevel() {
+    const nextIndex = this.levels.currentIndex + 1;
+    if (this.levels.loadLevel(nextIndex, this)) {
+      this.state = GameState.PLAYING;
+    } else {
+      this.returnToMenu();
+      return;
+    }
+    this.ui.syncState(this.state);
+  }
+
+  returnToMenu() {
+    this.state = GameState.MENU;
+    this.keys.clear();
+    this.pointerDrive = false;
+    this.ui.syncState(this.state);
+  }
+
   loop(timestamp) {
     const dt = Math.min(Math.max((timestamp - this.lastTimestamp) / 1000, 0), 0.1);
     this.lastTimestamp = timestamp;
@@ -198,13 +228,37 @@ export class Game {
     this.player.update(dt, this.keys, {
       width: this.logicalWidth,
       height: this.logicalHeight,
-    }, this.aimPoint, this.pointerDrive, this.environment.track.solids);
+    }, this.aimPoint, this.pointerDrive, this.environment.track.solids,
+    (obstacle, impactSpeed) => this.environment.breakObstacle(obstacle, impactSpeed));
     this.interferometer.update(dt, this.player, this.environment.track.solids);
     this.hazards.update(dt, this.player);
     this.hazardCollision = this.hazards.checkCollision(this.player);
+    const currentLevel = this.levels.levels[this.levels.currentIndex];
+    const objectivesComplete = this.interferometer.targets.length > 0 &&
+      this.interferometer.targets.every((target) => target.completed);
+    if (currentLevel?.exit) {
+      currentLevel.exit.unlocked = objectivesComplete;
+      if (objectivesComplete && Math.hypot(
+        this.player.x - currentLevel.exit.x,
+        this.player.y - currentLevel.exit.y
+      ) <= currentLevel.exit.radius) {
+        this.completeLevel();
+      }
+    }
     this.ui.updateHUD({
       level: this.levels.currentIndex + 1,
-      phase: this.interferometer.phaseDegrees,
+      levelName: this.levels.levels[this.levels.currentIndex]?.name,
+      targets: this.interferometer.targets,
+      splitters: this.interferometer.splitters,
+      selectedSplitterId: this.interferometer.selectedSplitterId,
+      hazard: {
+        shadowEnabled: this.hazards.shadowEnabled,
+        shadowActive: this.hazards.shadow.active,
+        shadowDelay: this.hazards.shadowDelay,
+        elapsed: this.hazards.elapsed,
+        warning: this.hazards.warning,
+      },
+      collision: this.hazardCollision,
     });
   }
 

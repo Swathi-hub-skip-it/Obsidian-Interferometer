@@ -18,7 +18,7 @@ export class Player {
     this.isMoving = false;
   }
 
-  update(dt, keys, bounds = { width: 960, height: 540 }, aimPoint = null, pointerDrive = false, obstacles = []) {
+  update(dt, keys, bounds = { width: 960, height: 540 }, aimPoint = null, pointerDrive = false, obstacles = [], onObstacleHit = null) {
     let inputX = 0;
     let inputY = 0;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) inputX -= 1;
@@ -77,18 +77,30 @@ export class Player {
     for (let index = 0; index < steps; index += 1) {
       if (stepX !== 0) {
         const nextX = this.x + stepX;
+        const obstacle = this.getObstacleAt(nextX, this.y, obstacles);
         if (this.collidesAt(nextX, this.y, obstacles, bounds)) {
-          this.vx = 0;
-          stepX = 0;
+          const impactSpeed = Math.hypot(this.vx, this.vy);
+          if (obstacle?.breakable && impactSpeed >= 105 && onObstacleHit?.(obstacle, impactSpeed)) {
+            this.x = nextX;
+          } else {
+            this.vx = 0;
+            stepX = 0;
+          }
         } else {
           this.x = nextX;
         }
       }
       if (stepY !== 0) {
         const nextY = this.y + stepY;
+        const obstacle = this.getObstacleAt(this.x, nextY, obstacles);
         if (this.collidesAt(this.x, nextY, obstacles, bounds)) {
-          this.vy = 0;
-          stepY = 0;
+          const impactSpeed = Math.hypot(this.vx, this.vy);
+          if (obstacle?.breakable && impactSpeed >= 105 && onObstacleHit?.(obstacle, impactSpeed)) {
+            this.y = nextY;
+          } else {
+            this.vy = 0;
+            stepY = 0;
+          }
         } else {
           this.y = nextY;
         }
@@ -129,7 +141,12 @@ export class Player {
       return true;
     }
 
-    return obstacles.some((obstacle) => (
+    return Boolean(this.getObstacleAt(x, y, obstacles));
+  }
+
+  getObstacleAt(x, y, obstacles) {
+    const vehicle = this.getBoundsAt(x, y);
+    return obstacles.find((obstacle) => !obstacle.broken && (
       vehicle.left < obstacle.x + obstacle.width &&
       vehicle.right > obstacle.x &&
       vehicle.top < obstacle.y + obstacle.height &&
