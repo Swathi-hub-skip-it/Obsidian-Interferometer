@@ -196,6 +196,7 @@ export class LevelManager {
     const level = this.levels[index];
     if (!level || index > this.unlockedIndex) return false;
     this.currentIndex = index;
+    if (level.exit) level.exit.unlocked = false;
 
     game.environment.setTrack(level);
     game.interferometer.reset();

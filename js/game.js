@@ -344,6 +344,7 @@ export class Game {
     this.keys.clear();
     this.pointerDrive = false;
     this.state = GameState.FAILED;
+    this.ui.setFailureReason(this.hazardCollision);
     this.ui.syncState(this.state);
   }
 

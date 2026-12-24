@@ -21,6 +21,8 @@ export class UI {
     this.completeTitleEl = document.getElementById('complete-title');
     this.completeCopyEl = document.getElementById('complete-copy');
     this.continueButtonEl = document.getElementById('continue-btn');
+    this.failureTitleEl = document.getElementById('failure-title');
+    this.failureCopyEl = document.getElementById('failure-copy');
     this.soundButtonEl = document.getElementById('sound-btn');
     this.soundLabelEl = document.getElementById('sound-label');
     this.audio = audio;
@@ -75,6 +77,14 @@ export class UI {
   setVisible(element, visible) {
     element.classList.toggle('is-hidden', !visible);
     element.setAttribute('aria-hidden', String(!visible));
+  }
+
+  setFailureReason(collision) {
+    const shadowHit = collision?.type === 'shadow';
+    this.failureTitleEl.textContent = shadowHit ? 'The echo caught you.' : 'The quarry turned hostile.';
+    this.failureCopyEl.textContent = shadowHit
+      ? 'Your last safe position is marked. The echo will restart from there.'
+      : 'You entered an unstable zone. A safe position is marked.';
   }
 
   async toggleSound() {

@@ -359,7 +359,9 @@ button {
 }
 
 .completion-actions {
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 16px 22px;
   margin-top: 24px;
 }
 
@@ -432,6 +434,8 @@ button:focus-visible {
   .hud-progress-group { flex: 1 1 38%; }
   .hud-status-group { flex: 1 1 42%; gap: 4px; }
   .hud-secondary { font-size: 7px; }
+  .completion-actions { gap: 11px 16px; }
+  .completion-actions .primary-action { width: 165px; }
   .instructions-screen { padding: 42px 8%; }
   .instructions-panel { margin-left: 0; }
   .instructions-panel h2, .pause-panel h2 { font-size: 31px; }
