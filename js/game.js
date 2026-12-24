@@ -129,11 +129,11 @@ export class Game {
   }
 
   update(dt) {
+    this.environment.update(dt, this.player.x);
     if (this.state !== GameState.PLAYING) {
       return;
     }
 
-    this.environment.update(dt);
     this.player.update(dt, this.keys);
     this.interferometer.update(dt);
     this.hazards.update(dt);
