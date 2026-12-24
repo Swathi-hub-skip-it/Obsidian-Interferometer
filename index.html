@@ -102,11 +102,25 @@
       <section id="complete-screen" class="overlay-screen pause-screen is-hidden" aria-hidden="true">
         <div class="pause-panel">
           <p class="eyebrow"><span></span> FIELD OBJECTIVE RECORDED</p>
-          <h2>Passage found.</h2>
-          <p class="instructions-intro">The interferometer is quiet. A deeper route has opened.</p>
+          <h2 id="complete-title">Passage found.</h2>
+          <p id="complete-copy" class="instructions-intro">The interferometer is quiet. A deeper route has opened.</p>
           <div class="menu-actions completion-actions">
             <button id="continue-btn" class="primary-action" type="button"><span>Continue expedition</span><span class="action-arrow" aria-hidden="true">→</span></button>
+            <button id="complete-retry-btn" class="secondary-action" type="button">Retry Level</button>
             <button id="main-menu-btn" class="secondary-action" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="failure-screen" class="overlay-screen pause-screen is-hidden" aria-hidden="true">
+        <div class="pause-panel">
+          <p class="eyebrow"><span></span> EXPEDITION INTERRUPTED</p>
+          <h2 id="failure-title">The echo caught you.</h2>
+          <p id="failure-copy" class="instructions-intro">Your last safe position is marked.</p>
+          <div class="menu-actions completion-actions">
+            <button id="failure-retry-btn" class="primary-action" type="button"><span>Retry Level</span><span class="action-arrow" aria-hidden="true">↻</span></button>
+            <button id="checkpoint-continue-btn" class="secondary-action" type="button">Continue from checkpoint</button>
+            <button id="failure-menu-btn" class="secondary-action" type="button">Main Menu</button>
           </div>
         </div>
       </section>

@@ -4,7 +4,7 @@ import { GameState } from './game.js';
  * Controls HUD elements and menu/pause overlays.
  */
 export class UI {
-  constructor({ audio, onStart, onResume, onContinue, onMainMenu }) {
+  constructor({ audio, onStart, onResume, onRestart, onContinue, onMainMenu, onPauseMainMenu, onCheckpointContinue }) {
     this.hudEl = document.getElementById('hud');
     this.hudLevelEl = document.getElementById('hud-level');
     this.hudPhaseEl = document.getElementById('hud-phase');
@@ -17,6 +17,10 @@ export class UI {
     this.instructionsScreenEl = document.getElementById('instructions-screen');
     this.pauseScreenEl = document.getElementById('pause-screen');
     this.completeScreenEl = document.getElementById('complete-screen');
+    this.failureScreenEl = document.getElementById('failure-screen');
+    this.completeTitleEl = document.getElementById('complete-title');
+    this.completeCopyEl = document.getElementById('complete-copy');
+    this.continueButtonEl = document.getElementById('continue-btn');
     this.soundButtonEl = document.getElementById('sound-btn');
     this.soundLabelEl = document.getElementById('sound-label');
     this.audio = audio;
@@ -24,8 +28,14 @@ export class UI {
 
     document.getElementById('start-btn').addEventListener('click', onStart);
     document.getElementById('resume-btn').addEventListener('click', onResume);
+    document.getElementById('restart-btn').addEventListener('click', onRestart);
+    document.getElementById('pause-menu-btn').addEventListener('click', onPauseMainMenu);
     document.getElementById('continue-btn').addEventListener('click', onContinue);
     document.getElementById('main-menu-btn').addEventListener('click', onMainMenu);
+    document.getElementById('complete-retry-btn').addEventListener('click', onRestart);
+    document.getElementById('failure-retry-btn').addEventListener('click', onRestart);
+    document.getElementById('checkpoint-continue-btn').addEventListener('click', onCheckpointContinue);
+    document.getElementById('failure-menu-btn').addEventListener('click', onPauseMainMenu);
     document.getElementById('instructions-btn').addEventListener('click', () => {
       this.instructionsOpen = true;
       this.syncState(GameState.MENU);
@@ -41,12 +51,24 @@ export class UI {
     const showMenu = state === GameState.MENU && !this.instructionsOpen;
     const showInstructions = state === GameState.MENU && this.instructionsOpen;
     const showPause = state === GameState.PAUSED;
-    const showComplete = state === GameState.COMPLETE;
+    const showComplete = state === GameState.COMPLETE || state === GameState.VICTORY;
+    const showFailure = state === GameState.FAILED;
 
     this.setVisible(this.menuScreenEl, showMenu);
     this.setVisible(this.instructionsScreenEl, showInstructions);
     this.setVisible(this.pauseScreenEl, showPause);
     this.setVisible(this.completeScreenEl, showComplete);
+    this.setVisible(this.failureScreenEl, showFailure);
+    if (showComplete) {
+      const victory = state === GameState.VICTORY;
+      this.completeTitleEl.textContent = victory ? 'The quarry is quiet.' : 'Passage found.';
+      this.completeCopyEl.textContent = victory
+        ? 'Both interferometers are aligned. The expedition is complete.'
+        : 'The interferometer is quiet. A deeper route has opened.';
+      this.continueButtonEl.firstElementChild.textContent = victory
+        ? 'Return to main menu'
+        : 'Continue expedition';
+    }
     this.hudEl.classList.toggle('hidden', state !== GameState.PLAYING);
   }
 

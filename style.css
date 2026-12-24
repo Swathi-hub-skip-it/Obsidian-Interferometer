@@ -351,6 +351,13 @@ button {
   margin-top: 20px;
 }
 
+.pause-actions {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 18px;
+}
+
 .completion-actions {
   justify-content: center;
   margin-top: 24px;

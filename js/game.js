@@ -11,6 +11,8 @@ export const GameState = {
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   COMPLETE: 'COMPLETE',
+  FAILED: 'FAILED',
+  VICTORY: 'VICTORY',
 };
 
 /**
@@ -50,8 +52,11 @@ export class Game {
       audio: this.audio,
       onStart: () => this.start(),
       onResume: () => this.resume(),
+      onRestart: () => this.restartLevel(),
       onContinue: () => this.continueLevel(),
       onMainMenu: () => this.returnToMenu(),
+      onPauseMainMenu: () => this.returnToMenu(),
+      onCheckpointContinue: () => this.continueFromCheckpoint(),
     });
   }
 
@@ -64,6 +69,7 @@ export class Game {
     }
     this.bindInput();
     this.levels.loadLevel(0, this);
+    this.saveCheckpoint();
     this.ui.syncState(this.state);
     this.lastTimestamp = performance.now();
     requestAnimationFrame((ts) => this.loop(ts));
@@ -196,8 +202,9 @@ export class Game {
   completeLevel() {
     this.audio.play('completion');
     this.audio.setPaused(true);
-    this.levels.unlockNext();
-    this.state = GameState.COMPLETE;
+    const hasNextLevel = this.levels.currentIndex < this.levels.levels.length - 1;
+    if (hasNextLevel) this.levels.unlockNext();
+    this.state = hasNextLevel ? GameState.COMPLETE : GameState.VICTORY;
     this.keys.clear();
     this.pointerDrive = false;
     this.ui.syncState(this.state);
@@ -215,10 +222,49 @@ export class Game {
     this.ui.syncState(this.state);
   }
 
+  restartLevel() {
+    this.levels.loadLevel(this.levels.currentIndex, this);
+    this.hazardCollision = null;
+    this.state = GameState.PLAYING;
+    this.saveCheckpoint();
+    this.audio.setEngineSpeed(0, this.player.speed);
+    this.audio.setPaused(false);
+    this.ui.syncState(this.state);
+  }
+
   returnToMenu() {
     this.state = GameState.MENU;
     this.keys.clear();
     this.pointerDrive = false;
+    this.audio.setEngineSpeed(0, this.player.speed);
+    this.audio.setPaused(false);
+    this.ui.syncState(this.state);
+  }
+
+  saveCheckpoint() {
+    this.checkpoint = {
+      x: this.player.x,
+      y: this.player.y,
+      rotation: this.player.rotation,
+    };
+  }
+
+  continueFromCheckpoint() {
+    if (!this.checkpoint) {
+      this.restartLevel();
+      return;
+    }
+    this.player.x = this.checkpoint.x;
+    this.player.y = this.checkpoint.y;
+    this.player.rotation = this.checkpoint.rotation;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.isMoving = false;
+    const level = this.levels.levels[this.levels.currentIndex];
+    this.hazards.configure(level.hazards, this.player);
+    this.hazardCollision = null;
+    this.state = GameState.PLAYING;
+    this.audio.setPaused(false);
     this.ui.syncState(this.state);
   }
 
@@ -233,6 +279,9 @@ export class Game {
   }
 
   update(dt) {
+    if ([GameState.PAUSED, GameState.COMPLETE, GameState.FAILED].includes(this.state)) {
+      return;
+    }
     this.environment.update(dt, this.player.x);
     if (this.state !== GameState.PLAYING) {
       return;
@@ -255,6 +304,11 @@ export class Game {
     }
     this.hazards.update(dt, this.player);
     this.hazardCollision = this.hazards.checkCollision(this.player);
+    if (this.hazardCollision) {
+      this.failLevel();
+      return;
+    }
+    if (!this.hazards.warning) this.saveCheckpoint();
     const currentLevel = this.levels.levels[this.levels.currentIndex];
     const objectivesComplete = this.interferometer.targets.length > 0 &&
       this.interferometer.targets.every((target) => target.completed);
@@ -282,6 +336,15 @@ export class Game {
       },
       collision: this.hazardCollision,
     });
+  }
+
+  failLevel() {
+    this.audio.play('failure');
+    this.audio.setPaused(true);
+    this.keys.clear();
+    this.pointerDrive = false;
+    this.state = GameState.FAILED;
+    this.ui.syncState(this.state);
   }
 
   render() {
