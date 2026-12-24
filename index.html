@@ -3,31 +3,84 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101312" />
   <title>Obsidian Interferometer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="game-container">
-    <canvas id="game-canvas" width="960" height="540"></canvas>
+  <main id="game-container">
+    <canvas id="game-canvas" width="960" height="540" aria-label="Volcanic quarry game scene"></canvas>
 
     <div id="ui-overlay">
-      <div id="hud" class="hidden">
+      <div id="hud" class="hidden" aria-live="polite">
         <span id="hud-level">Level 1</span>
         <span id="hud-phase">Phase: 0°</span>
       </div>
 
-      <div id="menu-screen" class="overlay-screen">
-        <h1>Obsidian Interferometer</h1>
-        <p class="subtitle">2D Optical Interference Puzzle</p>
-        <button id="start-btn" type="button">Initialize</button>
-      </div>
+      <button id="sound-btn" class="sound-control" type="button" aria-pressed="false">
+        <span class="sound-icon" aria-hidden="true">♪</span>
+        <span id="sound-label">Sound Off</span>
+      </button>
 
-      <div id="pause-screen" class="overlay-screen hidden">
-        <h2>Paused</h2>
-        <button id="resume-btn" type="button">Resume</button>
-      </div>
+      <section id="menu-screen" class="overlay-screen menu-screen" aria-hidden="false">
+        <header class="menu-topline">
+          <div class="studio-mark"><span class="mark-stone" aria-hidden="true"></span> FIELD NOTES <span class="topline-divider">/</span> VOL. 01</div>
+          <div class="location-mark"><span class="status-light" aria-hidden="true"></span> CALDERA SITE · 04:17</div>
+        </header>
+
+        <div class="menu-content">
+          <p class="eyebrow"><span></span> A LIGHT-BENDING EXPEDITION</p>
+          <h1>Obsidian<br /><span>Interferometer</span></h1>
+          <p class="menu-description">Descend into the old quarry.<br />Bend light. Find your way through.</p>
+          <div class="menu-actions">
+            <button id="start-btn" class="primary-action" type="button">
+              <span>Play Game</span><span class="action-arrow" aria-hidden="true">→</span>
+            </button>
+            <button id="instructions-btn" class="secondary-action" type="button">Instructions</button>
+          </div>
+        </div>
+
+        <footer class="menu-footer">
+          <span>AN OBSIDIAN WORKS PRODUCTION</span>
+          <span class="footer-coordinate">46° 12′ 08″ N &nbsp;·&nbsp; 122° 10′ 37″ W</span>
+        </footer>
+      </section>
+
+      <section id="instructions-screen" class="overlay-screen instructions-screen is-hidden" aria-hidden="true">
+        <div class="instructions-panel">
+          <p class="eyebrow"><span></span> FIELD MANUAL · 01</p>
+          <h2>Read the light.</h2>
+          <p class="instructions-intro">The quarry is dark, but not silent. Use the interferometer to shape a path through the chamber.</p>
+          <div class="instruction-list">
+            <div class="instruction-row">
+              <span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span>
+              <p>Move through the quarry</p>
+            </div>
+            <div class="instruction-row">
+              <span class="keycap wide-key">SPACE</span>
+              <p>Interact with optical devices</p>
+            </div>
+            <div class="instruction-row">
+              <span class="keycap wide-key">ESC</span>
+              <p>Pause your expedition</p>
+            </div>
+          </div>
+          <button id="back-btn" class="secondary-action back-action" type="button"><span aria-hidden="true">←</span> Back to menu</button>
+        </div>
+      </section>
+
+      <section id="pause-screen" class="overlay-screen pause-screen is-hidden" aria-hidden="true">
+        <div class="pause-panel">
+          <p class="eyebrow"><span></span> EXPEDITION ON HOLD</p>
+          <h2>Paused</h2>
+          <button id="resume-btn" class="primary-action" type="button"><span>Resume</span><span class="action-arrow" aria-hidden="true">→</span></button>
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
 
   <script type="module" src="js/main.js"></script>
 </body>
