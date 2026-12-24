@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Interferometer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="960" height="540"></canvas>
+
+    <div id="ui-overlay">
+      <div id="hud" class="hidden">
+        <span id="hud-level">Level 1</span>
+        <span id="hud-phase">Phase: 0°</span>
+      </div>
+
+      <div id="menu-screen" class="overlay-screen">
+        <h1>Obsidian Interferometer</h1>
+        <p class="subtitle">2D Optical Interference Puzzle</p>
+        <button id="start-btn" type="button">Initialize</button>
+      </div>
+
+      <div id="pause-screen" class="overlay-screen hidden">
+        <h2>Paused</h2>
+        <button id="resume-btn" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
