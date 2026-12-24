@@ -93,6 +93,16 @@ export class Game {
         this.keys.clear();
         return;
       }
+      if (this.state === GameState.PLAYING && ['KeyE', 'KeyQ', 'KeyR'].includes(e.code)) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.code === 'KeyE') {
+          this.interferometer.interact(this.player, this.environment.track.solids);
+        } else {
+          this.interferometer.rotateSelected(e.code === 'KeyQ' ? -1 : 1);
+        }
+        return;
+      }
       if (this.state === GameState.PLAYING && this.isMovementKey(e.code)) {
         e.preventDefault();
         this.keys.add(e.code);
@@ -188,8 +198,8 @@ export class Game {
       width: this.logicalWidth,
       height: this.logicalHeight,
     }, this.aimPoint, this.pointerDrive, this.environment.track.solids);
-    this.interferometer.update(dt);
-    this.hazards.update(dt);
+    this.interferometer.update(dt, this.player, this.environment.track.solids);
+    this.hazards.update(dt, this.player);
     this.ui.updateHUD({
       level: this.levels.currentIndex + 1,
       phase: this.interferometer.phaseDegrees,
@@ -202,8 +212,11 @@ export class Game {
     this.ctx.setTransform(this.scale, 0, 0, this.scale, this.offsetX, this.offsetY);
 
     this.environment.render(this.ctx);
-    this.interferometer.render(this.ctx);
-    this.hazards.render(this.ctx);
+    this.interferometer.render(
+      this.ctx,
+      this.state === GameState.PLAYING ? this.player : null
+    );
+    this.hazards.render(this.ctx, this.player);
     if (this.state !== GameState.MENU) {
       this.player.render(this.ctx);
     }

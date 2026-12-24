@@ -25,7 +25,48 @@ const LEVELS = [
       { x: 220, y: 326, width: 72, height: 62 },
       { x: 560, y: 326, width: 72, height: 62 },
     ],
-    hazards: [],
+    splitters: [
+      { id: 'splitter-north', x: 324, y: 198, angle: 0 },
+      { id: 'splitter-south', x: 596, y: 357, angle: 0 },
+    ],
+    puzzle: {
+      sources: [
+        { id: 'source-north', x: 72, y: 128, frequency: 0.65, waveSpeed: 260, phase: 0, color: '#78e1d0' },
+        { id: 'source-south', x: 72, y: 412, frequency: 0.65, waveSpeed: 260, phase: 0, color: '#f1a16e' },
+      ],
+      targets: [
+        {
+          id: 'target-primary',
+          x: 886,
+          y: 270,
+          threshold: 0.94,
+          requiredHold: 1.5,
+          routes: [
+            {
+              sourceId: 'source-north',
+              splitterId: 'splitter-north',
+              anchor: { x: 324, y: 198 },
+              requiredAngle: 0,
+              angleTolerance: 0.15,
+              positionTolerance: 26,
+            },
+            {
+              sourceId: 'source-south',
+              splitterId: 'splitter-south',
+              anchor: { x: 596, y: 357 },
+              requiredAngle: Math.PI / 2,
+              angleTolerance: 0.15,
+              positionTolerance: 26,
+            },
+          ],
+        },
+      ],
+    },
+    hazards: {
+      shadowEnabled: false,
+      shadowDelay: 3,
+      zones: [],
+    },
   },
 ];
 
@@ -44,6 +85,8 @@ export class LevelManager {
 
     game.environment.setTrack(level);
     game.interferometer.reset();
+    game.interferometer.setSplitters(level.splitters ?? []);
+    game.interferometer.configurePuzzle(level.puzzle);
     game.hazards.reset();
     game.player.x = level.playerSpawn.x;
     game.player.y = level.playerSpawn.y;
@@ -51,5 +94,6 @@ export class LevelManager {
     game.player.vx = 0;
     game.player.vy = 0;
     game.player.isMoving = false;
+    game.hazards.configure(level.hazards, game.player);
   }
 }
