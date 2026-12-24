@@ -4,6 +4,7 @@ import { Interferometer } from './interferometer.js';
 import { HazardManager } from './hazards.js';
 import { LevelManager } from './levels.js';
 import { UI } from './ui.js';
+import { AudioSystem } from './audio.js';
 
 export const GameState = {
   MENU: 'MENU',
@@ -44,7 +45,9 @@ export class Game {
     this.interferometer = new Interferometer();
     this.hazards = new HazardManager();
     this.levels = new LevelManager();
+    this.audio = new AudioSystem();
     this.ui = new UI({
+      audio: this.audio,
       onStart: () => this.start(),
       onResume: () => this.resume(),
       onContinue: () => this.continueLevel(),
@@ -101,9 +104,12 @@ export class Game {
         e.preventDefault();
         if (e.repeat) return;
         if (e.code === 'KeyE') {
-          this.interferometer.interact(this.player, this.environment.track.solids);
+          const result = this.interferometer.interact(this.player, this.environment.track.solids);
+          if (result === 'picked-up' || result === 'placed') this.audio.play('splitter');
         } else {
-          this.interferometer.rotateSelected(e.code === 'KeyQ' ? -1 : 1);
+          if (this.interferometer.rotateSelected(e.code === 'KeyQ' ? -1 : 1)) {
+            this.audio.play('splitter');
+          }
         }
         return;
       }
@@ -162,12 +168,14 @@ export class Game {
   start() {
     this.levels.loadLevel(0, this);
     this.state = GameState.PLAYING;
+    this.audio.setPaused(false);
     this.ui.syncState(this.state);
   }
 
   resume() {
     if (this.state === GameState.PAUSED) {
       this.state = GameState.PLAYING;
+      this.audio.setPaused(false);
       this.ui.syncState(this.state);
     }
   }
@@ -177,13 +185,17 @@ export class Game {
       this.state = GameState.PAUSED;
       this.keys.clear();
       this.pointerDrive = false;
+      this.audio.setPaused(true);
     } else if (this.state === GameState.PAUSED) {
       this.state = GameState.PLAYING;
+      this.audio.setPaused(false);
     }
     this.ui.syncState(this.state);
   }
 
   completeLevel() {
+    this.audio.play('completion');
+    this.audio.setPaused(true);
     this.levels.unlockNext();
     this.state = GameState.COMPLETE;
     this.keys.clear();
@@ -195,6 +207,7 @@ export class Game {
     const nextIndex = this.levels.currentIndex + 1;
     if (this.levels.loadLevel(nextIndex, this)) {
       this.state = GameState.PLAYING;
+      this.audio.setPaused(false);
     } else {
       this.returnToMenu();
       return;
@@ -229,8 +242,17 @@ export class Game {
       width: this.logicalWidth,
       height: this.logicalHeight,
     }, this.aimPoint, this.pointerDrive, this.environment.track.solids,
-    (obstacle, impactSpeed) => this.environment.breakObstacle(obstacle, impactSpeed));
+    (obstacle, impactSpeed) => {
+      const broken = this.environment.breakObstacle(obstacle, impactSpeed);
+      if (broken) this.audio.play('glass');
+      return broken;
+    });
+    this.audio.setEngineSpeed(Math.hypot(this.player.vx, this.player.vy), this.player.speed);
     this.interferometer.update(dt, this.player, this.environment.track.solids);
+    for (const target of this.interferometer.targets) {
+      if (target.justAligned) this.audio.play('wave');
+      if (target.justCompleted) this.audio.play('wave');
+    }
     this.hazards.update(dt, this.player);
     this.hazardCollision = this.hazards.checkCollision(this.player);
     const currentLevel = this.levels.levels[this.levels.currentIndex];

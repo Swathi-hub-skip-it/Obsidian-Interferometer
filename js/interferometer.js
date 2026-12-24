@@ -129,18 +129,23 @@ export class Interferometer {
     }
 
     for (const target of this.targets) {
+      target.justCompleted = false;
+      target.justAligned = false;
       const inputs = target.routes.map((route) => this.evaluateRoute(route, target));
       const activeInputs = inputs.filter((input) => input.amplitude > 0.08);
       const totalAmplitude = inputs.reduce((sum, input) => sum + input.amplitude, 0);
       const real = inputs.reduce((sum, input) => sum + Math.cos(input.phase) * input.amplitude, 0);
       const imaginary = inputs.reduce((sum, input) => sum + Math.sin(input.phase) * input.amplitude, 0);
-      target.cancellation = totalAmplitude > 0
+      target.cancellation = activeInputs.length >= 2 && totalAmplitude > 0
         ? Math.max(0, Math.min(1, 1 - Math.hypot(real, imaginary) / totalAmplitude))
         : 0;
       target.inputs = inputs;
       target.signalPresent = activeInputs.length >= 2;
+      const inCancellationWindow = target.signalPresent && target.cancellation >= target.threshold;
+      target.justAligned = inCancellationWindow && !target.inCancellationWindow;
+      target.inCancellationWindow = inCancellationWindow;
 
-      if (!target.completed && target.signalPresent && target.cancellation >= target.threshold) {
+      if (!target.completed && inCancellationWindow) {
         target.holdTime += dt;
         if (target.holdTime >= target.requiredHold) {
           target.completed = true;
@@ -218,8 +223,8 @@ export class Interferometer {
   }
 
   render(ctx, player = null) {
-    for (const target of this.targets) {
-      this.renderTargetWaves(ctx, target);
+    for (const [index, target] of this.targets.entries()) {
+      this.renderTargetWaves(ctx, target, index + 1);
     }
     for (const splitter of this.splitters) {
       const selected = splitter.id === this.selectedSplitterId;
@@ -232,7 +237,7 @@ export class Interferometer {
     }
   }
 
-  renderTargetWaves(ctx, target) {
+  renderTargetWaves(ctx, target, targetNumber) {
     for (const input of target.inputs ?? []) {
       if (!input.source || !input.splitter) continue;
       const source = input.source;
@@ -276,13 +281,24 @@ export class Interferometer {
       ctx.arc(target.x, target.y, 8 + phase * 25, 0, Math.PI * 2);
       ctx.stroke();
     }
+    const holdProgress = Math.min(1, target.holdTime / target.requiredHold);
+    ctx.globalAlpha = target.signalPresent && target.cancellation >= target.threshold ? 0.94 : 0.24;
+    ctx.strokeStyle = target.completed ? '#d2f3be' : '#f5d28f';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, 34, -Math.PI / 2, -Math.PI / 2 + holdProgress * Math.PI * 2);
+    ctx.stroke();
     ctx.globalAlpha = 1;
     ctx.fillStyle = target.completed ? '#cbf4bd' : '#e5c08b';
     ctx.font = '600 9px "DM Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.shadowColor = '#101614';
     ctx.shadowBlur = 5;
-    ctx.fillText(target.completed ? 'CANCELLED' : `${Math.round(target.cancellation * 100)}% CANCEL`, target.x, target.y - 36);
+    ctx.fillText(
+      target.completed ? `TARGET ${targetNumber} · CANCELLED` : `TARGET ${targetNumber} · ${Math.round(target.cancellation * 100)}%`,
+      target.x,
+      target.y - 36
+    );
     ctx.restore();
   }
 

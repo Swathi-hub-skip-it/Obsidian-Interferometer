@@ -4,7 +4,7 @@ import { GameState } from './game.js';
  * Controls HUD elements and menu/pause overlays.
  */
 export class UI {
-  constructor({ onStart, onResume, onContinue, onMainMenu }) {
+  constructor({ audio, onStart, onResume, onContinue, onMainMenu }) {
     this.hudEl = document.getElementById('hud');
     this.hudLevelEl = document.getElementById('hud-level');
     this.hudPhaseEl = document.getElementById('hud-phase');
@@ -19,9 +19,8 @@ export class UI {
     this.completeScreenEl = document.getElementById('complete-screen');
     this.soundButtonEl = document.getElementById('sound-btn');
     this.soundLabelEl = document.getElementById('sound-label');
+    this.audio = audio;
     this.instructionsOpen = false;
-    this.audioContext = null;
-    this.ambientGain = null;
 
     document.getElementById('start-btn').addEventListener('click', onStart);
     document.getElementById('resume-btn').addEventListener('click', onResume);
@@ -57,42 +56,10 @@ export class UI {
   }
 
   async toggleSound() {
-    const soundEnabled = this.soundButtonEl.getAttribute('aria-pressed') !== 'true';
+    const soundEnabled = await this.audio.toggle();
+    const unavailable = !this.audio.context;
     this.soundButtonEl.setAttribute('aria-pressed', String(soundEnabled));
-    this.soundLabelEl.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
-
-    if (!soundEnabled) {
-      if (this.ambientGain && this.audioContext) {
-        this.ambientGain.gain.setTargetAtTime(0, this.audioContext.currentTime, 0.12);
-      }
-      return;
-    }
-
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) {
-      this.soundButtonEl.setAttribute('aria-pressed', 'false');
-      this.soundLabelEl.textContent = 'Sound Unavailable';
-      return;
-    }
-
-    if (!this.audioContext) {
-      this.audioContext = new AudioContext();
-      const oscillator = this.audioContext.createOscillator();
-      const filter = this.audioContext.createBiquadFilter();
-      this.ambientGain = this.audioContext.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.value = 52;
-      filter.type = 'lowpass';
-      filter.frequency.value = 110;
-      this.ambientGain.gain.value = 0;
-      oscillator.connect(filter);
-      filter.connect(this.ambientGain);
-      this.ambientGain.connect(this.audioContext.destination);
-      oscillator.start();
-    }
-
-    await this.audioContext.resume();
-    this.ambientGain.gain.setTargetAtTime(0.018, this.audioContext.currentTime, 0.35);
+    this.soundLabelEl.textContent = unavailable ? 'Sound Unavailable' : soundEnabled ? 'Sound On' : 'Sound Off';
   }
 
   updateHUD({ level, levelName, targets = [], splitters = [], selectedSplitterId, hazard = null, collision = null }) {
