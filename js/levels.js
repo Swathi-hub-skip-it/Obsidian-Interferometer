@@ -25,5 +25,9 @@ export class LevelManager {
     game.hazards.reset();
     game.player.x = level.playerSpawn.x;
     game.player.y = level.playerSpawn.y;
+    game.player.rotation = 0;
+    game.player.vx = 0;
+    game.player.vy = 0;
+    game.player.isMoving = false;
   }
 }

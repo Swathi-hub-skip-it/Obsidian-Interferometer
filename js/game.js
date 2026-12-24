@@ -134,7 +134,10 @@ export class Game {
       return;
     }
 
-    this.player.update(dt, this.keys);
+    this.player.update(dt, this.keys, {
+      width: this.logicalWidth,
+      height: this.logicalHeight,
+    });
     this.interferometer.update(dt);
     this.hazards.update(dt);
     this.ui.updateHUD({
@@ -151,6 +154,8 @@ export class Game {
     this.environment.render(this.ctx);
     this.interferometer.render(this.ctx);
     this.hazards.render(this.ctx);
-    this.player.render(this.ctx);
+    if (this.state !== GameState.MENU) {
+      this.player.render(this.ctx);
+    }
   }
 }
